@@ -1,0 +1,21 @@
+{
+  "name": "meet-exit-guard",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.8.1",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "build": "node scripts/build.ts",
+    "package": "pnpm run build && node scripts/package.ts",
+    "typecheck": "tsc --noEmit && tsc --project tsconfig.tools.json",
+    "test": "pnpm run build && playwright test",
+    "test:headed": "pnpm run build && playwright test --headed"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.63.0",
+    "@types/node": "^26.6.3",
+    "fflate": "^0.8.3",
+    "typescript": "^7.0.2"
+  }
+}

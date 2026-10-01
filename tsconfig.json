@@ -1,0 +1,16 @@
+{
+  "compilerOptions": {
+    "target": "ES2025",
+    "module": "nodenext",
+    "moduleDetection": "legacy",
+    "lib": ["ES2025", "DOM", "DOM.Iterable"],
+    "types": [],
+    "strict": true,
+    "noEmitOnError": true,
+    "rootDir": "src",
+    "outDir": "dist",
+    "forceConsistentCasingInFileNames": true
+  },
+  "include": ["src/**/*.ts"],
+  "exclude": ["node_modules", "dist", "tests"]
+}

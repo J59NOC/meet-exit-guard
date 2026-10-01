@@ -1,0 +1,14 @@
+{
+  "manifest_version": 3,
+  "name": "Meet 退室ガード",
+  "version": "1.0.0",
+  "description": "Google Meet の自分だけ退出ボタンを強調し、全員の会議終了に追加確認を挟みます。",
+  "content_scripts": [
+    {
+      "matches": ["https://meet.google.com/*"],
+      "js": ["content.js"],
+      "css": ["content.css"],
+      "run_at": "document_start"
+    }
+  ]
+}
