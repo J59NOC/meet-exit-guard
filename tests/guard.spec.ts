@@ -1,5 +1,5 @@
-import { test, expect, type Page } from "@playwright/test";
-import * as fs from "node:fs";
+import { readFileSync } from "node:fs";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 
 declare global {
   interface Window {
@@ -7,56 +7,91 @@ declare global {
     originalListeners: number;
   }
 }
-const script = fs.readFileSync(new URL("../dist/extension/content.js", import.meta.url), "utf8");
-const css = fs.readFileSync(new URL("../dist/extension/content.css", import.meta.url), "utf8");
-const suppliedHTML = fs.readFileSync(new URL("./fixtures/meet-dialog-disabled.html", import.meta.url), "utf8");
-const fixture = (leave = "終了せずに自分だけ退出", end = "通話を終了して全員を退出させる", role = "dialog") =>
+const NonEmptyAttribute: RegExp = /.+/u;
+const script = readFileSync(new URL("../dist/extension/content.js", import.meta.url), "utf8");
+const css = readFileSync(new URL("../dist/extension/content.css", import.meta.url), "utf8");
+const suppliedHtml = readFileSync(
+  new URL("./fixtures/meet-dialog-disabled.html", import.meta.url),
+  "utf8",
+);
+const fixture = (
+  leave = "終了せずに自分だけ退出",
+  end = "通話を終了して全員を退出させる",
+  role = "dialog",
+): string =>
   `<div role="${role}" aria-label="Meet"><div><button aria-label="${leave}">${leave}</button><button aria-label="${end}">${end}</button></div></div>`;
 
-async function setup(page: Page, html = fixture()) {
+const setup = async (page: Page, html = fixture()): Promise<void> => {
   // Load the extension first, as document_start does, then Google's delegated listeners.
   await page.addInitScript({ content: script });
   await page.goto("about:blank");
-  await page.evaluate(({ html, css }) => {
-    document.head.innerHTML = "";
-    const style = document.createElement("style");
-    style.textContent = css;
-    document.head.append(style);
-    document.body.innerHTML = html;
-    window.calls = { leave: 0, end: 0, precursors: 0 };
-    document.addEventListener("click", (event) => {
-      const button = event.target instanceof Element ? event.target.closest("button") : null;
-      const action = button?.dataset.meetGuardAction;
-      if (action === "end" || action === "leave") window.calls[action]++;
-    });
-    for (const type of ["mousedown", "mouseup", "pointerdown", "pointerup"]) {
-      document.addEventListener(type, (event) => {
-        if (event.target instanceof Element && event.target.closest('[data-meet-guard-action="end"]')) window.calls.precursors++;
+  await page.evaluate(
+    ({ html: markup, css: stylesheet }) => {
+      document.head.innerHTML = "";
+      const style = document.createElement("style");
+      style.textContent = stylesheet;
+      document.head.append(style);
+      document.body.innerHTML = markup;
+      globalThis.window.calls = { leave: 0, end: 0, precursors: 0 };
+      document.addEventListener("click", (event) => {
+        let button: HTMLButtonElement | null = null;
+        if (event.target instanceof Element) {
+          button = event.target.closest("button");
+        }
+        const action = button?.dataset.meetGuardAction;
+        if (action === "end" || action === "leave") {
+          globalThis.window.calls[action] += 1;
+        }
       });
-    }
-  }, { html, css });
+      for (const type of ["mousedown", "mouseup", "pointerdown", "pointerup"]) {
+        document.addEventListener(type, (event) => {
+          if (
+            event.target instanceof Element &&
+            event.target.closest('[data-meet-guard-action="end"]')
+          ) {
+            globalThis.window.calls.precursors += 1;
+          }
+        });
+      }
+    },
+    { html, css },
+  );
   await expect(page.locator('[data-meet-guard-action="end"]')).toHaveCount(1);
-}
-const endButton = (page: Page) => page.locator('[data-meet-guard-action="end"]');
-const leaveButton = (page: Page) => page.locator('[data-meet-guard-action="leave"]');
-const confirmation = (page: Page) => page.locator('[data-meet-guard-confirm]');
-const confirmButton = (page: Page) => confirmation(page).getByRole("button", { name: "全員の会議を終了する", exact: true });
-async function calls(page: Page, expected: Partial<Window["calls"]>) { expect(await page.evaluate(() => window.calls)).toMatchObject(expected); }
+};
+const endButton = (page: Page): Locator => page.locator('[data-meet-guard-action="end"]');
+const leaveButton = (page: Page): Locator => page.locator('[data-meet-guard-action="leave"]');
+const confirmation = (page: Page): Locator => page.locator("[data-meet-guard-confirm]");
+const confirmButton = (page: Page): Locator =>
+  confirmation(page).getByRole("button", { name: "全員の会議を終了する", exact: true });
+const calls = async (page: Page, expected: Partial<Window["calls"]>): Promise<void> => {
+  expect(await page.evaluate(() => globalThis.window.calls)).toMatchObject(expected);
+};
 
-test("supplied disabled Meet HTML: swap DOM and visual positions without enabling end", async ({ page }) => {
-  await setup(page, suppliedHTML);
+test("supplied disabled Meet HTML: swap DOM and visual positions without enabling end", async ({
+  page,
+}) => {
+  await setup(page, suppliedHtml);
   await expect(endButton(page)).toBeDisabled();
-  const order = await page.locator("[data-meet-guard-actions] > button").evaluateAll((buttons) => buttons.map((button) => button.getAttribute("data-meet-guard-action")));
+  const order = await page
+    .locator("[data-meet-guard-actions] > button")
+    .evaluateAll((buttons) =>
+      buttons.map((button) => button.getAttribute("data-meet-guard-action")),
+    );
   expect(order).toEqual(["end", "leave"]);
-  const endBox = (await endButton(page).boundingBox())!;
-  const leaveBox = (await leaveButton(page).boundingBox())!;
+  const endBox = await endButton(page).boundingBox();
+  const leaveBox = await leaveButton(page).boundingBox();
+  if (!(endBox && leaveBox)) {
+    throw new Error("Expected visible exit buttons.");
+  }
   expect(endBox.x + endBox.width).toBeLessThan(leaveBox.x);
   await leaveButton(page).click();
   await expect(confirmation(page)).toHaveCount(0);
   await calls(page, { leave: 1, end: 0 });
 });
 
-test("mouse end is blocked until checkbox and explicit confirmation; replay happens once", async ({ page }) => {
+test("mouse end is blocked until checkbox and explicit confirmation; replay happens once", async ({
+  page,
+}) => {
   await setup(page);
   await endButton(page).click();
   await expect(confirmation(page)).toHaveCount(1);
@@ -109,30 +144,48 @@ test("touch end opens a confirmation even when synthetic click is suppressed", a
   await calls(page, { end: 0 });
 });
 
-test("dynamic dialog replacement is guarded and retains original node listeners", async ({ page }) => {
+test("dynamic dialog replacement is guarded and retains original node listeners", async ({
+  page,
+}) => {
   await setup(page);
   await page.evaluate((html) => {
     document.body.innerHTML = html;
-    window.originalListeners = 0;
-    document.querySelector('button[aria-label="通話を終了して全員を退出させる"]')!.addEventListener("click", () => window.originalListeners++);
+    globalThis.window.originalListeners = 0;
+    const button = document.querySelector('button[aria-label="通話を終了して全員を退出させる"]');
+    if (!button) {
+      throw new Error("Expected the original end button.");
+    }
+    button.addEventListener("click", () => {
+      globalThis.window.originalListeners += 1;
+    });
   }, fixture());
   await expect(endButton(page)).toHaveAttribute("data-meet-guard-action", "end");
   await endButton(page).click();
   await confirmation(page).getByRole("checkbox").check();
   await confirmButton(page).click();
-  expect(await page.evaluate(() => window.originalListeners)).toBe(1);
+  expect(await page.evaluate(() => globalThis.window.originalListeners)).toBe(1);
 });
 
 for (const mutation of ["remove", "disable", "aria-disable", "rename", "hide"]) {
   test(`pending approval becomes invalid when target changes: ${mutation}`, async ({ page }) => {
     await setup(page);
     await endButton(page).click();
-    await endButton(page).evaluate((button, mutation) => {
-      if (mutation === "remove") button.remove();
-      if (mutation === "disable" && button instanceof HTMLButtonElement) button.disabled = true;
-      if (mutation === "aria-disable") button.setAttribute("aria-disabled", "true");
-      if (mutation === "rename") button.setAttribute("aria-label", "別の操作");
-      if (mutation === "hide" && button instanceof HTMLElement) button.hidden = true;
+    await endButton(page).evaluate((button, change) => {
+      if (change === "remove") {
+        button.remove();
+      }
+      if (change === "disable" && button instanceof HTMLButtonElement) {
+        button.disabled = true;
+      }
+      if (change === "aria-disable") {
+        button.setAttribute("aria-disabled", "true");
+      }
+      if (change === "rename") {
+        button.setAttribute("aria-label", "別の操作");
+      }
+      if (change === "hide" && button instanceof HTMLElement) {
+        button.hidden = true;
+      }
     }, mutation);
     await expect(confirmation(page)).toHaveCount(0);
     await calls(page, { end: 0 });
@@ -152,26 +205,39 @@ test("unrelated buttons outside Meet dialogs are untouched", async ({ page }) =>
   await setup(page, `${fixture()}<button id="outside">会議を終了</button>`);
   await page.locator("#outside").click();
   await expect(confirmation(page)).toHaveCount(0);
-  await expect(page.locator("#outside")).not.toHaveAttribute("data-meet-guard-action", /.+/);
+  await expect(page.locator("#outside")).not.toHaveAttribute(
+    "data-meet-guard-action",
+    NonEmptyAttribute,
+  );
 });
 
-test("guard intercepts immediately, before mutation scan has identified buttons", async ({ page }) => {
+test("guard intercepts immediately, before mutation scan has identified buttons", async ({
+  page,
+}) => {
   await setup(page);
   await page.evaluate((html) => {
     document.body.innerHTML = html;
-    document.querySelectorAll("button")[1]!.click();
+    const [, button] = document.querySelectorAll("button");
+    if (!button) {
+      throw new Error("Expected an end button immediately after insertion.");
+    }
+    button.click();
   }, fixture());
   await expect(confirmation(page)).toHaveCount(1);
   await calls(page, { end: 0 });
 });
 
 test("mobile stacks end above the highlighted leave button without overflow", async ({ page }) => {
-  await page.setViewportSize({ width: 360, height: 740 });
+  const mobileWidth = 360;
+  await page.setViewportSize({ width: mobileWidth, height: 740 });
   await setup(page);
-  const endBox = (await endButton(page).boundingBox())!;
-  const leaveBox = (await leaveButton(page).boundingBox())!;
+  const endBox = await endButton(page).boundingBox();
+  const leaveBox = await leaveButton(page).boundingBox();
+  if (!(endBox && leaveBox)) {
+    throw new Error("Expected visible exit buttons.");
+  }
   expect(endBox.y + endBox.height).toBeLessThan(leaveBox.y);
-  expect(leaveBox.x + leaveBox.width).toBeLessThanOrEqual(360);
+  expect(leaveBox.x + leaveBox.width).toBeLessThanOrEqual(mobileWidth);
   await endButton(page).click();
   await expect(confirmation(page).getByRole("checkbox")).toBeVisible();
 });

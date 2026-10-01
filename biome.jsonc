@@ -1,0 +1,107 @@
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  // lint の指摘はコードの改善で解消する。性質上適用できないルールだけ overrides で無効化する。
+  "vcs": {
+    "enabled": true,
+    "clientKind": "git",
+    "useIgnoreFile": true
+  },
+  "files": {
+    "includes": [
+      "**",
+      "!!**/dist",
+      "!!**/test-results",
+      "!!**/playwright-report",
+      // 提供された Meet の HTML は回帰テストの原本として保持する。
+      "!!tests/fixtures"
+    ]
+  },
+  "formatter": {
+    "enabled": true,
+    "indentStyle": "space",
+    "indentWidth": 2,
+    "lineEnding": "lf",
+    "lineWidth": 100,
+    "formatWithErrors": false
+  },
+  "linter": {
+    "enabled": true,
+    "rules": {
+      "preset": "all",
+      "a11y": "error",
+      "complexity": "error",
+      "correctness": "error",
+      // 実験段階のルールも検査する。Biome 更新時はルールの変更・追加を確認する。
+      "nursery": "error",
+      "performance": "error",
+      "security": "error",
+      "style": "error",
+      "suspicious": "error"
+    }
+  },
+  "assist": {
+    "enabled": true,
+    "actions": {
+      "source": { "organizeImports": "on" }
+    }
+  },
+  "html": {
+    "experimentalFullSupportEnabled": true,
+    "formatter": { "enabled": true },
+    "linter": { "enabled": true },
+    "assist": { "enabled": true }
+  },
+  "overrides": [
+    {
+      "includes": ["scripts/**/*.ts", "tests/**/*.ts", "playwright.config.ts"],
+      "linter": {
+        // Node.js で実行するため、組み込みモジュールの利用が必要。
+        "rules": { "correctness": { "noNodejsModules": "off" } }
+      }
+    },
+    {
+      "includes": ["src/**/*.ts", "tests/**/*.ts"],
+      "linter": {
+        // Qwik を使用しておらず、通常の関数をシリアライズ対象として誤検知する。
+        "rules": { "correctness": { "useQwikValidLexicalScope": "off" } }
+      }
+    },
+    {
+      "includes": ["playwright.config.ts"],
+      "linter": {
+        // Playwright は default export から設定を読み込む。
+        "rules": { "style": { "noDefaultExport": "off" } }
+      }
+    },
+    {
+      "includes": [
+        "src/extension/labels.ts",
+        "src/extension/confirmation-copy.ts",
+        "src/demo/demo.ts",
+        "tests/**/*.ts"
+      ],
+      "linter": {
+        // 日本語の表示文言・公開 DOM セレクターを秘密情報と誤検知するファイルに限定。
+        "rules": { "security": { "noSecrets": "off" } }
+      }
+    },
+    {
+      "includes": ["src/extension/content.ts"],
+      "linter": {
+        // DOM の compareDocumentPosition が返すビットマスクの検査に必要。
+        "rules": { "suspicious": { "noBitwiseOperators": "off" } }
+      }
+    },
+    {
+      "includes": ["src/extension/content.css"],
+      "linter": {
+        "rules": {
+          // Meet 側の important 宣言も上書きする必要がある。
+          "complexity": { "noImportantStyles": "off" },
+          // レイヤー化によるカスケード優先順位の変更を避け、既存の上書き動作を維持する。
+          "nursery": { "useLayeredStyles": "off" }
+        }
+      }
+    }
+  ]
+}

@@ -14,12 +14,13 @@ Node.js 24 以上、pnpm、Google Chrome が必要です。
 
 ```powershell
 pnpm install --frozen-lockfile
-pnpm run typecheck
-pnpm run build
+pnpm run check
 pnpm test
 ```
 
-`pnpm test` はビルド後に Playwright のテストを実行します。`pnpm run test:headed` でブラウザーを表示して実行できます。
+`pnpm run check` は Biome による整形・lint・import の並び順の安全な自動修正と、ソース・開発用スクリプトの型チェックを実行します。修正できない違反や警告が残った場合は失敗します。
+
+`pnpm test` はビルド後に Playwright のテストを実行します。`pnpm test --headed` でブラウザーを表示して実行できます。
 
 ビルドでは `dist/` を作り直し、JavaScript と静的ファイルを出力します。`dist/` 内の ZIP も削除されるので、配布物が必要な場合は最後にパッケージを作成してください。
 
@@ -49,6 +50,10 @@ pnpm run package
 ```text
 src/
   extension/             # 拡張機能の TypeScript・CSS・manifest
+    content.ts           # ボタンの配置・イベントの保護・状態管理
+    labels.ts            # ボタン認識・表示状態の判定
+    confirmation.ts      # 追加確認画面の生成・フォーカス操作
+    confirmation-copy.ts # 追加確認画面の日英の文言
   demo/                  # ローカルデモの TypeScript・HTML
 scripts/                 # TypeScript のビルド・ZIP作成スクリプト
 tests/
@@ -60,8 +65,6 @@ dist/                    # 生成物（Git管理対象外）
   demo/                  # ビルド済みデモ
   meet-exit-guard-*.zip   # 配布用ZIP
 ```
-
-`tsconfig.json` はブラウザー用ソース、`tsconfig.tools.json` はビルドスクリプト・テスト・Playwright 設定の型チェックに使用します。いずれも `strict` を有効にしています。ブラウザー用の生成ファイルは、content script と通常の `<script>` で読み込めるよう、ES module の宣言を含めません。
 
 ## 動作の範囲
 
