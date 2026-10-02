@@ -79,12 +79,30 @@
   outline: 2px solid rgb(179 38 30) !important;
   outline-offset: 2px !important;
 }
-@media (max-width: 520px) {
+@media (max-width: 560px) {
   [data-meet-guard-actions] {
     flex-direction: column !important;
     align-items: stretch !important;
+    gap: 12px !important;
+    padding-block-start: 12px !important;
+  }
+  [data-meet-guard-action] {
+    inline-size: 100% !important;
+    min-block-size: 48px !important;
+    padding: 12px 20px !important;
+    text-align: center !important;
+    justify-content: center !important;
   }
   [data-meet-guard-action="leave"] {
     margin-inline-start: 0 !important;
+  }
+}
+@media (max-width: 360px) {
+  [data-meet-guard-actions] {
+    gap: 10px !important;
+  }
+  [data-meet-guard-action] {
+    padding: 10px 14px !important;
+    font-size: 13.5px !important;
   }
 }

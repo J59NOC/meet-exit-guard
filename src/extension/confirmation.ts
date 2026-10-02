@@ -19,13 +19,17 @@ export const createConfirmation = (copy: ConfirmationCopy): ConfirmationControls
     :host { all: initial; }
     dialog {
       box-sizing: border-box;
-      width: min(512px, calc(100vw - 32px));
-      max-height: calc(100dvh - 32px);
-      overflow: auto;
+      inline-size: min(512px, calc(100vw - 24px));
+      max-inline-size: 512px;
+      max-block-size: min(calc(100dvh - 24px), calc(100vh - 24px));
+      overflow-y: auto;
+      overflow-x: hidden;
       margin: auto;
-      padding: 24px;
+      padding: clamp(16px, 4vw, 24px);
+      padding-block-end: max(clamp(16px, 4vw, 24px), env(safe-area-inset-bottom, 0px));
+      padding-inline: max(clamp(16px, 4vw, 24px), env(safe-area-inset-left, 0px));
       border: 0;
-      border-radius: 28px;
+      border-radius: clamp(16px, 4.5vw, 28px);
       background: rgb(255 255 255);
       color: rgb(31 31 31);
       box-shadow: 0 4px 8px 3px rgb(0 0 0 / 0.15), 0 1px 3px 0 rgb(0 0 0 / 0.3);
@@ -36,39 +40,43 @@ export const createConfirmation = (copy: ConfirmationCopy): ConfirmationControls
       backdrop-filter: blur(2px);
     }
     h2 {
-      margin: 0 0 16px;
-      font-size: 24px;
+      margin-block: 0 clamp(10px, 2.5vw, 16px);
+      font-size: clamp(18px, 4.5vw, 24px);
       font-weight: 500;
-      line-height: 32px;
+      line-height: 1.33;
       letter-spacing: 0;
       color: rgb(31 31 31);
+      overflow-wrap: break-word;
     }
     p {
-      margin: 0 0 20px;
-      font-size: 14px;
+      margin-block: 0 clamp(14px, 3.5vw, 20px);
+      font-size: clamp(13px, 3.2vw, 14px);
       line-height: 20px;
       color: rgb(68 71 70);
+      overflow-wrap: break-word;
     }
     label {
       display: flex;
-      align-items: center;
+      align-items: flex-start;
       gap: 12px;
-      padding: 16px;
-      border-radius: 12px;
+      padding: clamp(12px, 3vw, 16px);
+      border-radius: clamp(8px, 2.5vw, 12px);
       background: rgb(252 232 230);
       border: 1px solid rgb(242 184 181);
       color: rgb(65 14 11);
-      font-size: 14px;
+      font-size: clamp(13px, 3.2vw, 14px);
       font-weight: 500;
       line-height: 20px;
       cursor: pointer;
       user-select: none;
+      overflow-wrap: break-word;
     }
     input {
       flex-shrink: 0;
-      width: 18px;
-      height: 18px;
-      margin: 0;
+      inline-size: 18px;
+      block-size: 18px;
+      margin-block-start: 1px;
+      margin-inline: 0;
       accent-color: rgb(179 38 30);
       cursor: pointer;
     }
@@ -78,11 +86,11 @@ export const createConfirmation = (copy: ConfirmationCopy): ConfirmationControls
       align-items: center;
       flex-wrap: wrap;
       gap: 12px;
-      margin-top: 24px;
+      margin-block-start: clamp(16px, 4vw, 24px);
     }
     button {
       box-sizing: border-box;
-      min-height: 40px;
+      min-block-size: 40px;
       padding: 10px 24px;
       border-radius: 100px;
       background: rgb(11 87 208);
@@ -91,6 +99,7 @@ export const createConfirmation = (copy: ConfirmationCopy): ConfirmationControls
       font: 500 14px/20px "Google Sans", "Google Sans Text", Roboto, "Segoe UI", system-ui, -apple-system, sans-serif;
       letter-spacing: 0.1px;
       cursor: pointer;
+      text-align: center;
       transition: background-color 150ms cubic-bezier(0.2, 0, 0, 1),
                   box-shadow 150ms cubic-bezier(0.2, 0, 0, 1),
                   border-color 150ms cubic-bezier(0.2, 0, 0, 1),
@@ -133,17 +142,28 @@ export const createConfirmation = (copy: ConfirmationCopy): ConfirmationControls
       outline: 2px solid rgb(179 38 30);
       outline-offset: 2px;
     }
-    @media (max-width: 440px) {
-      dialog {
-        padding: 20px;
-        border-radius: 20px;
-      }
+    @media (max-width: 520px) {
       .actions {
         flex-direction: column;
         align-items: stretch;
+        gap: 10px;
       }
       button {
-        width: 100%;
+        inline-size: 100%;
+        min-block-size: 48px;
+        padding: 12px 16px;
+      }
+    }
+    @media (max-width: 360px) {
+      dialog {
+        padding: 16px 12px;
+      }
+      label {
+        padding: 10px;
+        gap: 8px;
+      }
+      button {
+        font-size: 13.5px;
       }
     }
   `;

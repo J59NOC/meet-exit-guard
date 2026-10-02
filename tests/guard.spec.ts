@@ -241,3 +241,44 @@ test("mobile stacks end above the highlighted leave button without overflow", as
   await endButton(page).click();
   await expect(confirmation(page).getByRole("checkbox")).toBeVisible();
 });
+
+test("ultra-small mobile 320px: prevents horizontal overflow and stacks confirmation actions", async ({
+  page,
+}) => {
+  const ultraMobileWidth = 320;
+  const ultraMobileHeight = 600;
+  const minTouchTarget = 44;
+  await page.setViewportSize({ width: ultraMobileWidth, height: ultraMobileHeight });
+  await setup(page);
+  const endBox = await endButton(page).boundingBox();
+  const leaveBox = await leaveButton(page).boundingBox();
+  if (!(endBox && leaveBox)) {
+    throw new Error("Expected visible exit buttons.");
+  }
+  expect(endBox.y + endBox.height).toBeLessThan(leaveBox.y);
+  expect(endBox.x + endBox.width).toBeLessThanOrEqual(ultraMobileWidth);
+  expect(leaveBox.x + leaveBox.width).toBeLessThanOrEqual(ultraMobileWidth);
+  expect(endBox.height).toBeGreaterThanOrEqual(minTouchTarget);
+  expect(leaveBox.height).toBeGreaterThanOrEqual(minTouchTarget);
+
+  await endButton(page).click();
+  const dialogLocator = confirmation(page).locator("dialog");
+  await expect(dialogLocator).toBeVisible();
+  const dialogBox = await dialogLocator.boundingBox();
+  if (!dialogBox) {
+    throw new Error("Expected confirmation dialog bounding box.");
+  }
+  expect(dialogBox.x).toBeGreaterThanOrEqual(0);
+  expect(dialogBox.x + dialogBox.width).toBeLessThanOrEqual(ultraMobileWidth);
+
+  const cancelBox = await confirmation(page)
+    .getByRole("button", { name: "キャンセル" })
+    .boundingBox();
+  const confirmBox = await confirmButton(page).boundingBox();
+  if (!(cancelBox && confirmBox)) {
+    throw new Error("Expected confirmation action button bounding boxes.");
+  }
+  expect(cancelBox.y + cancelBox.height).toBeLessThan(confirmBox.y);
+  expect(cancelBox.x + cancelBox.width).toBeLessThanOrEqual(ultraMobileWidth);
+  expect(confirmBox.x + confirmBox.width).toBeLessThanOrEqual(ultraMobileWidth);
+});
