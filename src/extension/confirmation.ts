@@ -17,18 +17,135 @@ export const createConfirmation = (copy: ConfirmationCopy): ConfirmationControls
   const style = document.createElement("style");
   style.textContent = `
     :host { all: initial; }
-    dialog { box-sizing: border-box; width: min(480px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); overflow: auto; margin: auto; padding: 28px; border: 0; border-radius: 16px; background: #fff; color: #202124; box-shadow: 0 12px 48px #0006; font: 16px/1.65 system-ui, sans-serif; }
-    dialog::backdrop { background: #0009; }
-    h2 { margin: 0 0 12px; font-size: 22px; line-height: 1.4; }
-    p { margin: 0 0 24px; }
-    label { display: flex; align-items: flex-start; gap: 10px; padding: 14px; border-radius: 8px; background: #fce8e6; font-weight: 600; }
-    input { flex-shrink: 0; width: 20px; height: 20px; margin-top: 3px; accent-color: #a50e0e; }
-    .actions { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 16px; margin-top: 28px; }
-    button { min-height: 44px; padding: 10px 16px; border: 2px solid #185abc; border-radius: 8px; background: #185abc; color: white; font: 700 14px/1.5 system-ui, sans-serif; cursor: pointer; }
-    .end { background: #a50e0e; border-color: #a50e0e; }
-    .end:disabled { background: #f1f3f4; border-color: #dadce0; color: #5f6368; cursor: default; }
-    :focus-visible { outline: 3px solid #174ea6; outline-offset: 3px; }
-    @media (max-width: 420px) { dialog { padding: 20px; } .actions { flex-direction: column; } }
+    dialog {
+      box-sizing: border-box;
+      width: min(512px, calc(100vw - 32px));
+      max-height: calc(100dvh - 32px);
+      overflow: auto;
+      margin: auto;
+      padding: 24px;
+      border: 0;
+      border-radius: 28px;
+      background: rgb(255 255 255);
+      color: rgb(31 31 31);
+      box-shadow: 0 4px 8px 3px rgb(0 0 0 / 0.15), 0 1px 3px 0 rgb(0 0 0 / 0.3);
+      font: 14px/20px "Google Sans", "Google Sans Text", Roboto, "Segoe UI", system-ui, -apple-system, sans-serif;
+    }
+    dialog::backdrop {
+      background: rgb(0 0 0 / 0.32);
+      backdrop-filter: blur(2px);
+    }
+    h2 {
+      margin: 0 0 16px;
+      font-size: 24px;
+      font-weight: 500;
+      line-height: 32px;
+      letter-spacing: 0;
+      color: rgb(31 31 31);
+    }
+    p {
+      margin: 0 0 20px;
+      font-size: 14px;
+      line-height: 20px;
+      color: rgb(68 71 70);
+    }
+    label {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 16px;
+      border-radius: 12px;
+      background: rgb(252 232 230);
+      border: 1px solid rgb(242 184 181);
+      color: rgb(65 14 11);
+      font-size: 14px;
+      font-weight: 500;
+      line-height: 20px;
+      cursor: pointer;
+      user-select: none;
+    }
+    input {
+      flex-shrink: 0;
+      width: 18px;
+      height: 18px;
+      margin: 0;
+      accent-color: rgb(179 38 30);
+      cursor: pointer;
+    }
+    .actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 24px;
+    }
+    button {
+      box-sizing: border-box;
+      min-height: 40px;
+      padding: 10px 24px;
+      border-radius: 100px;
+      background: rgb(11 87 208);
+      color: rgb(255 255 255);
+      border: 1px solid rgb(11 87 208);
+      font: 500 14px/20px "Google Sans", "Google Sans Text", Roboto, "Segoe UI", system-ui, -apple-system, sans-serif;
+      letter-spacing: 0.1px;
+      cursor: pointer;
+      transition: background-color 150ms cubic-bezier(0.2, 0, 0, 1),
+                  box-shadow 150ms cubic-bezier(0.2, 0, 0, 1),
+                  border-color 150ms cubic-bezier(0.2, 0, 0, 1),
+                  color 150ms cubic-bezier(0.2, 0, 0, 1);
+    }
+    button:hover {
+      background: rgb(8 66 160);
+      border-color: rgb(8 66 160);
+      box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.3), 0 1px 3px 1px rgb(0 0 0 / 0.15);
+    }
+    button:active {
+      background: rgb(6 46 111);
+      border-color: rgb(6 46 111);
+    }
+    .end {
+      background: rgb(179 38 30);
+      border-color: rgb(179 38 30);
+    }
+    .end:hover:not(:disabled) {
+      background: rgb(140 29 24);
+      border-color: rgb(140 29 24);
+      box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.3), 0 1px 3px 1px rgb(0 0 0 / 0.15);
+    }
+    .end:active:not(:disabled) {
+      background: rgb(115 23 19);
+      border-color: rgb(115 23 19);
+    }
+    .end:disabled {
+      background: rgb(31 31 31 / 0.12);
+      border-color: transparent;
+      color: rgb(31 31 31 / 0.38);
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+    :focus-visible {
+      outline: 2px solid rgb(11 87 208);
+      outline-offset: 2px;
+    }
+    .end:focus-visible {
+      outline: 2px solid rgb(179 38 30);
+      outline-offset: 2px;
+    }
+    @media (max-width: 440px) {
+      dialog {
+        padding: 20px;
+        border-radius: 20px;
+      }
+      .actions {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      button {
+        width: 100%;
+      }
+    }
   `;
   const dialog = document.createElement("dialog");
   dialog.setAttribute("aria-labelledby", "title");

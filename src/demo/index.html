@@ -13,10 +13,15 @@
       }
       body {
         margin: 0;
-        background: rgb(32 33 36);
-        color: rgb(232 234 237);
+        background: rgb(19 19 20);
+        color: rgb(227 227 227);
         font:
-          16px / 1.6 system-ui,
+          14px / 20px "Google Sans",
+          "Google Sans Text",
+          Roboto,
+          "Segoe UI",
+          system-ui,
+          -apple-system,
           sans-serif;
       }
       main {
@@ -24,41 +29,84 @@
         margin: 64px auto;
         padding: 24px;
       }
+      .brand-header {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        margin-block-end: 8px;
+      }
+      .brand-dots {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+      }
+      .dot {
+        inline-size: 8px;
+        block-size: 8px;
+        border-radius: 50%;
+      }
+      .dot-blue {
+        background-color: rgb(66 133 244);
+      }
+      .dot-red {
+        background-color: rgb(234 67 53);
+      }
+      .dot-yellow {
+        background-color: rgb(251 188 5);
+      }
+      .dot-green {
+        background-color: rgb(52 168 83);
+      }
       .eyebrow {
-        color: rgb(138 180 248);
-        font-size: 13px;
+        color: rgb(168 199 250);
+        font-size: 12px;
         font-weight: 700;
-        letter-spacing: 0.1em;
+        letter-spacing: 0.08em;
       }
       h1 {
         font-size: 32px;
+        font-weight: 500;
+        letter-spacing: -0.5px;
+        line-height: 40px;
         margin: 8px 0 12px;
       }
       .intro {
-        color: rgb(189 193 198);
+        color: rgb(196 199 197);
+        font-size: 15px;
+        line-height: 24px;
         max-inline-size: 640px;
       }
       .stage {
         margin-block-start: 36px;
         padding: 48px 24px;
-        background: rgb(60 64 67);
-        border-radius: 16px;
+        background: rgb(30 31 32);
+        border: 1px solid rgb(68 71 70);
+        border-radius: 24px;
       }
       [role="dialog"] {
         max-inline-size: 650px;
         margin: auto;
-        background: white;
-        color: rgb(32 33 36);
-        padding: 24px;
-        border-radius: 12px;
-        box-shadow: 0 8px 24px rgb(0 0 0 / 0.2);
+        background: rgb(255 255 255);
+        color: rgb(31 31 31);
+        padding: 28px;
+        border-radius: 28px;
+        box-shadow:
+          0 4px 8px 3px rgb(0 0 0 / 0.15),
+          0 1px 3px 0 rgb(0 0 0 / 0.3);
       }
       h2 {
-        font-size: 20px;
+        font-size: 24px;
+        font-weight: 500;
+        line-height: 32px;
+        letter-spacing: 0;
+        color: rgb(31 31 31);
         margin: 0 0 16px;
       }
       [role="dialog"] p {
-        color: rgb(95 99 104);
+        font-size: 14px;
+        line-height: 20px;
+        color: rgb(68 71 70);
+        margin: 0 0 24px;
       }
       button {
         font: inherit;
@@ -74,31 +122,60 @@
         margin-block-start: 24px;
         align-items: center;
       }
+      .controls label {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 14px;
+        color: rgb(227 227 227);
+        cursor: pointer;
+      }
       .reset {
         background: transparent;
-        color: rgb(138 180 248);
-        border: 1px solid rgb(138 180 248);
-        border-radius: 8px;
-        padding: 8px 16px;
+        color: rgb(168 199 250);
+        border: 1px solid rgb(142 145 143);
+        border-radius: 100px;
+        padding: 8px 20px;
+        font:
+          500 14px / 20px "Google Sans",
+          "Google Sans Text",
+          Roboto,
+          "Segoe UI",
+          system-ui,
+          sans-serif;
+        letter-spacing: 0.1px;
+        transition:
+          background-color 150ms cubic-bezier(0.2, 0, 0, 1),
+          border-color 150ms cubic-bezier(0.2, 0, 0, 1);
+      }
+      .reset:hover {
+        background: rgb(168 199 250 / 0.08);
+        border-color: rgb(168 199 250);
+      }
+      .reset:active {
+        background: rgb(168 199 250 / 0.12);
       }
       input {
         inline-size: 18px;
         block-size: 18px;
+        cursor: pointer;
       }
-      @supports (accent-color: rgb(138 180 248)) {
+      @supports (accent-color: rgb(168 199 250)) {
         input {
-          accent-color: rgb(138 180 248);
+          accent-color: rgb(168 199 250);
         }
       }
       output {
         display: block;
         margin-block-start: 24px;
-        color: rgb(138 180 248);
+        color: rgb(168 199 250);
+        font-size: 14px;
+        font-weight: 500;
         min-block-size: 26px;
       }
       .note {
         font-size: 13px;
-        color: rgb(189 193 198);
+        color: rgb(142 145 143);
       }
       @media (max-width: 520px) {
         main {
@@ -110,6 +187,7 @@
         }
         h1 {
           font-size: 26px;
+          line-height: 32px;
         }
       }
     }
@@ -117,7 +195,15 @@
   </head>
   <body>
     <main>
-      <div class="eyebrow">MEET 退室ガード / ローカルデモ</div>
+      <div class="brand-header">
+        <div class="brand-dots" aria-hidden="true">
+          <span class="dot dot-blue"></span>
+          <span class="dot dot-red"></span>
+          <span class="dot dot-yellow"></span>
+          <span class="dot dot-green"></span>
+        </div>
+        <span class="eyebrow">MEET 退室ガード / ローカルデモ</span>
+      </div>
       <h1>いつもの退出を、押しやすい位置に。</h1>
       <p class="intro">
         左は全員の会議終了、右は自分だけ退出。全員の会議終了を選ぶと、影響を確認するダイアログがもう一段階開きます。
