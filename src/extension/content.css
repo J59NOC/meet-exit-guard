@@ -21,11 +21,16 @@
   line-height: 20px !important;
   block-size: auto !important;
   cursor: pointer !important;
+  /* M3 Standard default spatial (Web): https://m3.material.io/styles/motion/overview/specs */
   transition:
     background-color 150ms cubic-bezier(0.2, 0, 0, 1),
     box-shadow 150ms cubic-bezier(0.2, 0, 0, 1),
     border-color 150ms cubic-bezier(0.2, 0, 0, 1),
+    border-radius 500ms cubic-bezier(0.27, 1.06, 0.18, 1),
     color 150ms cubic-bezier(0.2, 0, 0, 1) !important;
+}
+[data-meet-guard-action]:active:not(:disabled):not([aria-disabled="true"]) {
+  border-radius: 8px !important;
 }
 [data-meet-guard-action="leave"] {
   background: rgb(11 87 208) !important;
@@ -78,6 +83,11 @@
 [data-meet-guard-action="end"]:focus-visible {
   outline: 2px solid rgb(179 38 30) !important;
   outline-offset: 2px !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-meet-guard-action] {
+    transition: none !important;
+  }
 }
 @media (max-width: 560px) {
   [data-meet-guard-actions] {

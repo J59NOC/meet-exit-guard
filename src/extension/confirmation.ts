@@ -100,10 +100,15 @@ export const createConfirmation = (copy: ConfirmationCopy): ConfirmationControls
       letter-spacing: 0.1px;
       cursor: pointer;
       text-align: center;
+      /* M3 Standard default spatial (Web): https://m3.material.io/styles/motion/overview/specs */
       transition: background-color 150ms cubic-bezier(0.2, 0, 0, 1),
                   box-shadow 150ms cubic-bezier(0.2, 0, 0, 1),
                   border-color 150ms cubic-bezier(0.2, 0, 0, 1),
+                  border-radius 500ms cubic-bezier(0.27, 1.06, 0.18, 1),
                   color 150ms cubic-bezier(0.2, 0, 0, 1);
+    }
+    button:active:not(:disabled) {
+      border-radius: 8px;
     }
     button:hover {
       background: rgb(8 66 160);
@@ -141,6 +146,11 @@ export const createConfirmation = (copy: ConfirmationCopy): ConfirmationControls
     .end:focus-visible {
       outline: 2px solid rgb(179 38 30);
       outline-offset: 2px;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      button {
+        transition: none;
+      }
     }
     @media (max-width: 520px) {
       .actions {
