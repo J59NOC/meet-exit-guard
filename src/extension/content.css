@@ -10,7 +10,8 @@
 [data-meet-guard-action] {
   box-sizing: border-box !important;
   min-block-size: 40px !important;
-  padding: 10px 24px !important;
+  padding-block: 10px !important;
+  padding-inline: 24px !important;
   border-radius: 100px !important;
   font-family:
     "Google Sans", "Google Sans Text", Roboto, "Segoe UI", system-ui, -apple-system, sans-serif !important;
@@ -99,7 +100,8 @@
   [data-meet-guard-action] {
     inline-size: 100% !important;
     min-block-size: 48px !important;
-    padding: 12px 20px !important;
+    padding-block: 12px !important;
+    padding-inline: 20px !important;
     text-align: center !important;
     justify-content: center !important;
   }
@@ -112,7 +114,8 @@
     gap: 10px !important;
   }
   [data-meet-guard-action] {
-    padding: 10px 14px !important;
+    padding-block: 10px !important;
+    padding-inline: 14px !important;
     font-size: 13.5px !important;
   }
 }

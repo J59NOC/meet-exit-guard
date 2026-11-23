@@ -1,14 +1,18 @@
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFile, writeFile } from "node:fs/promises";
 import process from "node:process";
-import { zipSync } from "fflate";
+import { zip } from "fflate";
 
 const projectRoot = new URL("../", import.meta.url);
-const files: Record<string, Uint8Array> = {};
-for (const name of ["manifest.json", "content.js", "content.css"]) {
-  files[name] = readFileSync(new URL(`dist/extension/${name}`, projectRoot));
-}
+const files: Record<string, Uint8Array> = Object.fromEntries(
+  await Promise.all(
+    ["manifest.json", "content.js", "content.css"].map(
+      async (name) =>
+        [name, await readFile(new URL(`dist/extension/${name}`, projectRoot))] as const,
+    ),
+  ),
+);
 const manifest: unknown = JSON.parse(
-  readFileSync(new URL("dist/extension/manifest.json", projectRoot), "utf8"),
+  await readFile(new URL("dist/extension/manifest.json", projectRoot), "utf8"),
 );
 if (
   typeof manifest !== "object" ||
@@ -19,6 +23,15 @@ if (
 ) {
   throw new Error("Invalid extension version.");
 }
+const archive: Uint8Array = await new Promise((resolveArchive, rejectArchive) => {
+  zip(files, { level: 9 }, (error, data) => {
+    if (error) {
+      rejectArchive(error);
+      return;
+    }
+    resolveArchive(data);
+  });
+});
 const filename = `meet-exit-guard-${manifest.version}.zip`;
-writeFileSync(new URL(`dist/${filename}`, projectRoot), zipSync(files, { level: 9 }));
+await writeFile(new URL(`dist/${filename}`, projectRoot), archive);
 process.stdout.write(`Packaged: dist/${filename} (extension files only)\n`);

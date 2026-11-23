@@ -1,26 +1,31 @@
-import { execFileSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, realpathSync, rmSync } from "node:fs";
+import { spawn } from "node:child_process";
+import { once } from "node:events";
+import { copyFile, mkdir, realpath, rm } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { dirname, join, relative, resolve } from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
-import { buildSync } from "esbuild";
+import { build } from "esbuild";
 
-const projectRoot = realpathSync(fileURLToPath(new URL("../", import.meta.url)));
+const projectRoot: string = await realpath(fileURLToPath(new URL("../", import.meta.url)));
 const outputRoot = resolve(projectRoot, "dist");
 
+// A missing output directory has nothing to redirect, so it resolves to itself.
+const resolvedOutputRoot: string = await realpath(outputRoot).catch((error: unknown) => {
+  if (error instanceof Error && "code" in error && error.code === "ENOENT") {
+    return outputRoot;
+  }
+  throw error;
+});
 // Only remove the generated directory in this checkout; reject redirected output paths.
-if (
-  relative(projectRoot, outputRoot) !== "dist" ||
-  (existsSync(outputRoot) && realpathSync(outputRoot) !== outputRoot)
-) {
+if (relative(projectRoot, outputRoot) !== "dist" || resolvedOutputRoot !== outputRoot) {
   throw new Error("Build output must be the dist directory inside this repository.");
 }
-rmSync(outputRoot, { recursive: true, force: true });
+await rm(outputRoot, { recursive: true, force: true });
 
 const require = createRequire(import.meta.url);
 const compiler = join(dirname(require.resolve("typescript/package.json")), "bin", "tsc");
-execFileSync(
+const typeCheck = spawn(
   process.execPath,
   [compiler, "--noEmit", "--project", join(projectRoot, "tsconfig.json")],
   {
@@ -28,8 +33,12 @@ execFileSync(
     stdio: "inherit",
   },
 );
+const [exitCode, signal]: unknown[] = await once(typeCheck, "close");
+if (exitCode !== 0) {
+  throw new Error(`Type check failed (exit code: ${String(exitCode)}, signal: ${String(signal)}).`);
+}
 
-buildSync({
+await build({
   absWorkingDir: projectRoot,
   entryPoints: ["src/extension/content.ts", "src/demo/demo.ts"],
   outbase: "src",
@@ -47,11 +56,13 @@ const assets = [
   ["extension/content.css", "extension/content.css"],
   ["demo/index.html", "demo/index.html"],
 ] as const;
-for (const [source, destination] of assets) {
-  const output = join(outputRoot, destination);
-  mkdirSync(dirname(output), { recursive: true });
-  copyFileSync(join(projectRoot, "src", source), output);
-}
+await Promise.all(
+  assets.map(async ([source, destination]) => {
+    const output = join(outputRoot, destination);
+    await mkdir(dirname(output), { recursive: true });
+    await copyFile(join(projectRoot, "src", source), output);
+  }),
+);
 process.stdout.write(
   "Built: dist/extension (load in Chrome/Edge), dist/demo/index.html (local demo)\n",
 );
