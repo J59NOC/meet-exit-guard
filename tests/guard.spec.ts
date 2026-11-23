@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readFile } from "node:fs/promises";
 import { expect, type Locator, type Page, test } from "@playwright/test";
 
 declare global {
@@ -7,13 +7,18 @@ declare global {
     originalListeners: number;
   }
 }
+interface Box {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
 const NonEmptyAttribute: RegExp = /.+/u;
-const script = readFileSync(new URL("../dist/extension/content.js", import.meta.url), "utf8");
-const css = readFileSync(new URL("../dist/extension/content.css", import.meta.url), "utf8");
-const suppliedHtml = readFileSync(
-  new URL("./fixtures/meet-dialog-disabled.html", import.meta.url),
-  "utf8",
-);
+const [script, css, suppliedHtml]: [string, string, string] = await Promise.all([
+  readFile(new URL("../dist/extension/content.js", import.meta.url), "utf8"),
+  readFile(new URL("../dist/extension/content.css", import.meta.url), "utf8"),
+  readFile(new URL("./fixtures/meet-dialog-disabled.html", import.meta.url), "utf8"),
+]);
 const fixture = (
   leave = "終了せずに自分だけ退出",
   end = "通話を終了して全員を退出させる",
@@ -34,11 +39,10 @@ const setup = async (page: Page, html = fixture()): Promise<void> => {
       document.body.innerHTML = markup;
       globalThis.window.calls = { leave: 0, end: 0, precursors: 0 };
       document.addEventListener("click", (event) => {
-        let button: HTMLButtonElement | null = null;
-        if (event.target instanceof Element) {
-          button = event.target.closest("button");
+        if (!(event.target instanceof Element)) {
+          return;
         }
-        const action = button?.dataset.meetGuardAction;
+        const action = event.target.closest("button")?.dataset.meetGuardAction;
         if (action === "end" || action === "leave") {
           globalThis.window.calls[action] += 1;
         }
@@ -63,8 +67,17 @@ const leaveButton = (page: Page): Locator => page.locator('[data-meet-guard-acti
 const confirmation = (page: Page): Locator => page.locator("[data-meet-guard-confirm]");
 const confirmButton = (page: Page): Locator =>
   confirmation(page).getByRole("button", { name: "全員の会議を終了する", exact: true });
+const cancelButton = (page: Page): Locator =>
+  confirmation(page).getByRole("button", { name: "キャンセル" });
 const calls = async (page: Page, expected: Partial<Window["calls"]>): Promise<void> => {
   expect(await page.evaluate(() => globalThis.window.calls)).toMatchObject(expected);
+};
+const boundingBoxOf = async (locator: Locator): Promise<Box> => {
+  const box = await locator.boundingBox();
+  if (!box) {
+    throw new Error(`Expected a visible element: ${String(locator)}`);
+  }
+  return box;
 };
 
 test("supplied disabled Meet HTML: swap DOM and visual positions without enabling end", async ({
@@ -78,11 +91,8 @@ test("supplied disabled Meet HTML: swap DOM and visual positions without enablin
       buttons.map((button) => button.getAttribute("data-meet-guard-action")),
     );
   expect(order).toEqual(["end", "leave"]);
-  const endBox = await endButton(page).boundingBox();
-  const leaveBox = await leaveButton(page).boundingBox();
-  if (!(endBox && leaveBox)) {
-    throw new Error("Expected visible exit buttons.");
-  }
+  const endBox = await boundingBoxOf(endButton(page));
+  const leaveBox = await boundingBoxOf(leaveButton(page));
   expect(endBox.x + endBox.width).toBeLessThan(leaveBox.x);
   await leaveButton(page).click();
   await expect(confirmation(page)).toHaveCount(0);
@@ -93,32 +103,44 @@ test("mouse end is blocked until checkbox and explicit confirmation; replay happ
   page,
 }) => {
   await setup(page);
-  await endButton(page).click();
-  await expect(confirmation(page)).toHaveCount(1);
-  await calls(page, { end: 0, precursors: 0 });
-  await expect(confirmButton(page)).toBeDisabled();
-  await expect(confirmation(page).getByRole("button", { name: "キャンセル" })).toBeFocused();
-  await confirmation(page).getByRole("checkbox").check();
-  await confirmButton(page).click();
-  await calls(page, { end: 1 });
-  await expect(confirmation(page)).toHaveCount(0);
-  await endButton(page).click();
-  await calls(page, { end: 1 });
-  await expect(confirmButton(page)).toBeDisabled();
+  await test.step("end click opens a confirmation without ending", async () => {
+    await endButton(page).click();
+    await expect(confirmation(page)).toHaveCount(1);
+    await calls(page, { end: 0, precursors: 0 });
+    await expect(confirmButton(page)).toBeDisabled();
+    await expect(cancelButton(page)).toBeFocused();
+  });
+  await test.step("checkbox and explicit confirmation replay the end click", async () => {
+    await confirmation(page).getByRole("checkbox").check();
+    await confirmButton(page).click();
+    await calls(page, { end: 1 });
+    await expect(confirmation(page)).toHaveCount(0);
+  });
+  await test.step("the next end click is guarded again", async () => {
+    await endButton(page).click();
+    await calls(page, { end: 1 });
+    await expect(confirmButton(page)).toBeDisabled();
+  });
 });
 
 test("cancel, Escape, and unchecked confirmation never end the meeting", async ({ page }) => {
   await setup(page);
-  await endButton(page).click();
-  await confirmation(page).getByRole("button", { name: "キャンセル" }).click();
-  await expect(endButton(page)).toBeFocused();
-  await endButton(page).click();
-  await page.keyboard.press("Escape");
-  await expect(confirmation(page)).toHaveCount(0);
-  await endButton(page).click();
-  await confirmation(page).getByRole("checkbox").check();
-  await confirmation(page).getByRole("checkbox").uncheck();
-  await expect(confirmButton(page)).toBeDisabled();
+  await test.step("cancel closes and restores focus", async () => {
+    await endButton(page).click();
+    await cancelButton(page).click();
+    await expect(endButton(page)).toBeFocused();
+  });
+  await test.step("Escape closes", async () => {
+    await endButton(page).click();
+    await page.keyboard.press("Escape");
+    await expect(confirmation(page)).toHaveCount(0);
+  });
+  await test.step("unchecking disables the confirmation again", async () => {
+    await endButton(page).click();
+    await confirmation(page).getByRole("checkbox").check();
+    await confirmation(page).getByRole("checkbox").uncheck();
+    await expect(confirmButton(page)).toBeDisabled();
+  });
   await calls(page, { end: 0 });
 });
 
@@ -132,7 +154,7 @@ for (const key of ["Enter", "Space"]) {
     await page.keyboard.press("Tab");
     await expect(confirmation(page).getByRole("checkbox")).toBeFocused();
     await page.keyboard.press("Tab");
-    await expect(confirmation(page).getByRole("button", { name: "キャンセル" })).toBeFocused();
+    await expect(cancelButton(page)).toBeFocused();
   });
 }
 
@@ -231,11 +253,8 @@ test("mobile stacks end above the highlighted leave button without overflow", as
   const mobileWidth = 360;
   await page.setViewportSize({ width: mobileWidth, height: 740 });
   await setup(page);
-  const endBox = await endButton(page).boundingBox();
-  const leaveBox = await leaveButton(page).boundingBox();
-  if (!(endBox && leaveBox)) {
-    throw new Error("Expected visible exit buttons.");
-  }
+  const endBox = await boundingBoxOf(endButton(page));
+  const leaveBox = await boundingBoxOf(leaveButton(page));
   expect(endBox.y + endBox.height).toBeLessThan(leaveBox.y);
   expect(leaveBox.x + leaveBox.width).toBeLessThanOrEqual(mobileWidth);
   await endButton(page).click();
@@ -250,35 +269,28 @@ test("ultra-small mobile 320px: prevents horizontal overflow and stacks confirma
   const minTouchTarget = 44;
   await page.setViewportSize({ width: ultraMobileWidth, height: ultraMobileHeight });
   await setup(page);
-  const endBox = await endButton(page).boundingBox();
-  const leaveBox = await leaveButton(page).boundingBox();
-  if (!(endBox && leaveBox)) {
-    throw new Error("Expected visible exit buttons.");
-  }
-  expect(endBox.y + endBox.height).toBeLessThan(leaveBox.y);
-  expect(endBox.x + endBox.width).toBeLessThanOrEqual(ultraMobileWidth);
-  expect(leaveBox.x + leaveBox.width).toBeLessThanOrEqual(ultraMobileWidth);
-  expect(endBox.height).toBeGreaterThanOrEqual(minTouchTarget);
-  expect(leaveBox.height).toBeGreaterThanOrEqual(minTouchTarget);
-
-  await endButton(page).click();
-  const dialogLocator = confirmation(page).locator("dialog");
-  await expect(dialogLocator).toBeVisible();
-  const dialogBox = await dialogLocator.boundingBox();
-  if (!dialogBox) {
-    throw new Error("Expected confirmation dialog bounding box.");
-  }
-  expect(dialogBox.x).toBeGreaterThanOrEqual(0);
-  expect(dialogBox.x + dialogBox.width).toBeLessThanOrEqual(ultraMobileWidth);
-
-  const cancelBox = await confirmation(page)
-    .getByRole("button", { name: "キャンセル" })
-    .boundingBox();
-  const confirmBox = await confirmButton(page).boundingBox();
-  if (!(cancelBox && confirmBox)) {
-    throw new Error("Expected confirmation action button bounding boxes.");
-  }
-  expect(cancelBox.y + cancelBox.height).toBeLessThan(confirmBox.y);
-  expect(cancelBox.x + cancelBox.width).toBeLessThanOrEqual(ultraMobileWidth);
-  expect(confirmBox.x + confirmBox.width).toBeLessThanOrEqual(ultraMobileWidth);
+  await test.step("exit buttons stack as touch targets without overflow", async () => {
+    const endBox = await boundingBoxOf(endButton(page));
+    const leaveBox = await boundingBoxOf(leaveButton(page));
+    expect(endBox.y + endBox.height).toBeLessThan(leaveBox.y);
+    expect(endBox.x + endBox.width).toBeLessThanOrEqual(ultraMobileWidth);
+    expect(leaveBox.x + leaveBox.width).toBeLessThanOrEqual(ultraMobileWidth);
+    expect(endBox.height).toBeGreaterThanOrEqual(minTouchTarget);
+    expect(leaveBox.height).toBeGreaterThanOrEqual(minTouchTarget);
+  });
+  await test.step("confirmation dialog fits the viewport", async () => {
+    await endButton(page).click();
+    const dialogLocator = confirmation(page).locator("dialog");
+    await expect(dialogLocator).toBeVisible();
+    const dialogBox = await boundingBoxOf(dialogLocator);
+    expect(dialogBox.x).toBeGreaterThanOrEqual(0);
+    expect(dialogBox.x + dialogBox.width).toBeLessThanOrEqual(ultraMobileWidth);
+  });
+  await test.step("confirmation actions stack within the viewport", async () => {
+    const cancelBox = await boundingBoxOf(cancelButton(page));
+    const confirmBox = await boundingBoxOf(confirmButton(page));
+    expect(cancelBox.y + cancelBox.height).toBeLessThan(confirmBox.y);
+    expect(cancelBox.x + cancelBox.width).toBeLessThanOrEqual(ultraMobileWidth);
+    expect(confirmBox.x + confirmBox.width).toBeLessThanOrEqual(ultraMobileWidth);
+  });
 });

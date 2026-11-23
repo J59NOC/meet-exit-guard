@@ -102,6 +102,13 @@
           "nursery": { "useLayeredStyles": "off" }
         }
       }
+    },
+    {
+      "includes": ["package.json"],
+      "linter": {
+        // private で公開・配布しないため、インストール先の CPU を宣言する対象がない。
+        "rules": { "nursery": { "usePackageJsonCpu": "off" } }
+      }
     }
   ]
 }

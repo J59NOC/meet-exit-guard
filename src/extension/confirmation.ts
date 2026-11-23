@@ -9,13 +9,7 @@ interface ConfirmationControls {
   confirm: HTMLButtonElement;
 }
 
-export const createConfirmation = (copy: ConfirmationCopy): ConfirmationControls => {
-  const host = document.createElement("div");
-  host.dataset.meetGuardConfirm = "";
-  // A shadow root keeps Meet's generic styles and button discovery out of this UI.
-  const root = host.attachShadow({ mode: "open" });
-  const style = document.createElement("style");
-  style.textContent = `
+const ConfirmationStyles = `
     :host { all: initial; }
     dialog {
       box-sizing: border-box;
@@ -177,45 +171,54 @@ export const createConfirmation = (copy: ConfirmationCopy): ConfirmationControls
       }
     }
   `;
-  const dialog = document.createElement("dialog");
-  dialog.setAttribute("aria-labelledby", "title");
-  dialog.setAttribute("aria-describedby", "explanation");
-  const title = document.createElement("h2");
-  title.id = "title";
-  title.textContent = copy.title;
-  const explanation = document.createElement("p");
-  explanation.id = "explanation";
-  explanation.textContent = copy.text;
-  const label = document.createElement("label");
-  const checkbox = document.createElement("input");
-  checkbox.type = "checkbox";
-  label.append(checkbox, document.createTextNode(copy.check));
-  const actions = document.createElement("div");
-  actions.className = "actions";
-  const cancel = document.createElement("button");
-  cancel.type = "button";
-  cancel.textContent = copy.cancel;
-  cancel.autofocus = true;
-  const confirm = document.createElement("button");
-  confirm.type = "button";
-  confirm.className = "end";
-  confirm.textContent = copy.end;
-  confirm.disabled = true;
-  actions.append(cancel, confirm);
-  dialog.append(title, explanation, label, actions);
-  root.append(style, dialog);
+
+const createElement = <Tag extends keyof HTMLElementTagNameMap>(
+  tag: Tag,
+  attributes: Readonly<Record<string, string>>,
+  ...children: (Node | string)[]
+): HTMLElementTagNameMap[Tag] => {
+  const element = document.createElement(tag);
+  for (const [name, value] of Object.entries(attributes)) {
+    element.setAttribute(name, value);
+  }
+  element.append(...children);
+  return element;
+};
+
+export const createConfirmation = (copy: ConfirmationCopy): ConfirmationControls => {
+  const host = createElement("div", { "data-meet-guard-confirm": "" });
+  // A shadow root keeps Meet's generic styles and button discovery out of this UI.
+  const root = host.attachShadow({ mode: "open" });
+  const checkbox = createElement("input", { type: "checkbox" });
+  const cancel = createElement("button", { type: "button", autofocus: "" }, copy.cancel);
+  const confirm = createElement("button", { type: "button", class: "end", disabled: "" }, copy.end);
+  const dialog = createElement(
+    "dialog",
+    { "aria-labelledby": "title", "aria-describedby": "explanation" },
+    createElement("h2", { id: "title" }, copy.title),
+    createElement("p", { id: "explanation" }, copy.text),
+    createElement("label", {}, checkbox, copy.check),
+    createElement("div", { class: "actions" }, cancel, confirm),
+  );
+  root.append(createElement("style", {}, ConfirmationStyles), dialog);
   return { host, root, dialog, checkbox, cancel, confirm };
 };
 
-export const cycleFocus = (root: ShadowRoot, controls: HTMLElement[], backward: boolean): void => {
+export const cycleFocus = (
+  root: ShadowRoot,
+  controls: HTMLElement[],
+  isBackward: boolean,
+): void => {
   let index = -1;
   if (root.activeElement instanceof HTMLElement) {
     index = controls.indexOf(root.activeElement);
   }
   let direction = 1;
-  if (backward) {
+  if (isBackward) {
     direction = -1;
   }
   const next = (index + direction + controls.length) % controls.length;
   controls[next]?.focus();
 };
+
+export type { ConfirmationControls };

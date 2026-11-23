@@ -1,32 +1,24 @@
-import { createConfirmation, cycleFocus } from "./confirmation.js";
+import { type ConfirmationControls, createConfirmation, cycleFocus } from "./confirmation.js";
 import { confirmationCopy } from "./confirmation-copy.js";
-import { actionOf, Control, enabled, Surface, visible } from "./labels.js";
+import { actionOf, Control, isEnabled, isVisible, Surface } from "./labels.js";
 
 interface PendingConfirmation {
   button: HTMLElement;
   host: HTMLDivElement;
-  close: (restore?: boolean) => void;
+  close: (shouldRestoreFocus?: boolean) => void;
 }
 
-let pending: PendingConfirmation | null = null;
-let replayTarget: HTMLElement | null = null;
-let scheduled = false;
+let pending: PendingConfirmation | undefined;
+let replayTarget: HTMLElement | undefined;
+let isScanScheduled = false;
 
-const protectSurface = (surface: Element): void => {
-  const buttons = [...surface.querySelectorAll<HTMLElement>(Control)].filter(
-    (button) => button.closest(Surface) === surface,
-  );
-  const end = buttons.find((button) => actionOf(button) === "end");
-  const leave = buttons.find((button) => actionOf(button) === "leave");
-  if (!(end && leave)) {
-    return;
+const markAction = (button: HTMLElement, action: "end" | "leave"): void => {
+  if (button.dataset.meetGuardAction !== action) {
+    button.dataset.meetGuardAction = action;
   }
-  if (end.dataset.meetGuardAction !== "end") {
-    end.dataset.meetGuardAction = "end";
-  }
-  if (leave.dataset.meetGuardAction !== "leave") {
-    leave.dataset.meetGuardAction = "leave";
-  }
+};
+
+const placeEndFirst = (surface: Element, end: HTMLElement, leave: HTMLElement): void => {
   // Move the existing node so Google's listeners and the natural tab order survive.
   // Avoid moving across different containers with unknown layout semantics.
   const parent = end.parentElement;
@@ -41,46 +33,57 @@ const protectSurface = (surface: Element): void => {
   }
 };
 
+const protectSurface = (surface: Element): void => {
+  const buttons = [...surface.querySelectorAll<HTMLElement>(Control)].filter(
+    (button) => button.closest(Surface) === surface,
+  );
+  const end = buttons.find((button) => actionOf(button) === "end");
+  const leave = buttons.find((button) => actionOf(button) === "leave");
+  if (!(end && leave)) {
+    return;
+  }
+  markAction(end, "end");
+  markAction(leave, "leave");
+  placeEndFirst(surface, end, leave);
+};
+
 const scan = (): void => {
-  scheduled = false;
+  isScanScheduled = false;
   for (const surface of document.querySelectorAll(Surface)) {
     protectSurface(surface);
   }
   if (
     pending &&
-    (!(visible(pending.button) && enabled(pending.button)) || actionOf(pending.button) !== "end")
+    (!(isVisible(pending.button) && isEnabled(pending.button)) ||
+      actionOf(pending.button) !== "end")
   ) {
     pending.close();
   }
 };
 
 const scheduleScan = (): void => {
-  if (scheduled) {
+  if (isScanScheduled) {
     return;
   }
-  scheduled = true;
+  isScanScheduled = true;
   requestAnimationFrame(scan);
 };
 
-const confirmEnd = (button: HTMLElement): void => {
-  if (pending || !visible(button) || !enabled(button)) {
-    return;
+const replayEnd = (button: HTMLElement): void => {
+  // Only this one synchronous click gets through; future attempts are guarded again.
+  replayTarget = button;
+  try {
+    button.click();
+  } finally {
+    replayTarget = undefined;
   }
-  const { host, root, dialog, checkbox, cancel, confirm } = createConfirmation(
-    confirmationCopy(button),
-  );
+};
 
-  const close = (restore = true): void => {
-    if (pending?.host !== host) {
-      return;
-    }
-    pending = null;
-    dialog.close();
-    host.remove();
-    if (restore && visible(button)) {
-      button.focus({ preventScroll: true });
-    }
-  };
+const bindControls = (
+  button: HTMLElement,
+  { host, root, dialog, checkbox, cancel, confirm }: ConfirmationControls,
+  close: PendingConfirmation["close"],
+): void => {
   checkbox.addEventListener("change", () => {
     confirm.disabled = !checkbox.checked;
   });
@@ -107,26 +110,43 @@ const confirmEnd = (button: HTMLElement): void => {
   });
   confirm.addEventListener("click", () => {
     // Never approve a replacement button or one Google has since disabled.
-    if (!(checkbox.checked && visible(button) && enabled(button)) || actionOf(button) !== "end") {
+    if (
+      !(checkbox.checked && isVisible(button) && isEnabled(button)) ||
+      actionOf(button) !== "end"
+    ) {
       close();
       return;
     }
     close(false);
-    // Only this one synchronous click gets through; future attempts are guarded again.
-    replayTarget = button;
-    try {
-      button.click();
-    } finally {
-      replayTarget = null;
-    }
+    replayEnd(button);
   });
+};
+
+const confirmEnd = (button: HTMLElement): void => {
+  if (pending || !isVisible(button) || !isEnabled(button)) {
+    return;
+  }
+  const controls = createConfirmation(confirmationCopy(button));
+  const { host, dialog, cancel } = controls;
+  const close = (shouldRestoreFocus = true): void => {
+    if (pending?.host !== host) {
+      return;
+    }
+    pending = undefined;
+    dialog.close();
+    host.remove();
+    if (shouldRestoreFocus && isVisible(button)) {
+      button.focus({ preventScroll: true });
+    }
+  };
+  bindControls(button, controls, close);
   pending = { button, host, close };
   document.documentElement.append(host);
   dialog.showModal();
   cancel.focus({ preventScroll: true });
 };
 
-const intercept = (event: Event): void => {
+const findEndButton = (event: Event): HTMLElement | undefined => {
   const path = event.composedPath();
   if (
     path.some((node) => node instanceof Element && node.hasAttribute("data-meet-guard-confirm"))
@@ -139,28 +159,34 @@ const intercept = (event: Event): void => {
   if (!button || actionOf(button) !== "end" || !button.closest(Surface)) {
     return;
   }
-  if (event.type === "click" && replayTarget === button) {
-    replayTarget = null;
+  return button;
+};
+
+// Keys other than Enter and Space do not activate the button, so they pass through.
+const isNonActivationKey = (event: Event): boolean =>
+  event instanceof KeyboardEvent && !["Enter", " "].includes(event.key);
+
+const shouldOpenConfirmation = (event: Event): boolean =>
+  event.type === "click" ||
+  event.type === "touchend" ||
+  (event instanceof KeyboardEvent && event.type === "keydown" && !event.repeat);
+
+const intercept = (event: Event): void => {
+  const button = findEndButton(event);
+  if (!button || isNonActivationKey(event)) {
     return;
   }
-  if (event instanceof KeyboardEvent && !["Enter", " "].includes(event.key)) {
+  if (event.type === "click" && replayTarget === button) {
+    replayTarget = undefined;
     return;
   }
   // Capture at window before Meet's delegated handlers, including mouse/touch precursors.
   event.preventDefault();
   event.stopImmediatePropagation();
-  if (!enabled(button)) {
-    return;
-  }
-  if (opensConfirmation(event)) {
+  if (isEnabled(button) && shouldOpenConfirmation(event)) {
     confirmEnd(button);
   }
 };
-
-const opensConfirmation = (event: Event): boolean =>
-  event.type === "click" ||
-  event.type === "touchend" ||
-  (event instanceof KeyboardEvent && event.type === "keydown" && !event.repeat);
 
 for (const type of [
   "click",

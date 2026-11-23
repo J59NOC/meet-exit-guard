@@ -14,7 +14,7 @@ const LeaveLabels: RegExp[] = [
 
 const JapaneseLabel: RegExp = /[ぁ-んァ-ヶ一-龯]/u;
 
-const actionOf = (button: Element): "end" | "leave" | null => {
+const actionOf = (button: Element): "end" | "leave" | undefined => {
   // Prefer the accessible label over incidental icon/tooltip text.
   const label = (button.getAttribute("aria-label") || button.textContent || "")
     .replace(/\s+/gu, " ")
@@ -25,10 +25,9 @@ const actionOf = (button: Element): "end" | "leave" | null => {
   if (LeaveLabels.some((pattern) => pattern.test(label))) {
     return "leave";
   }
-  return null;
 };
 
-const visible = (element: Element): boolean => {
+const isVisible = (element: Element): boolean => {
   if (!element.isConnected || element.closest('[hidden], [aria-hidden="true"], [inert]')) {
     return false;
   }
@@ -38,7 +37,7 @@ const visible = (element: Element): boolean => {
   );
 };
 
-const enabled = (button: Element): boolean =>
+const isEnabled = (button: Element): boolean =>
   !button.matches(':disabled, [disabled], [aria-disabled="true"]');
 
-export { actionOf, Control, enabled, JapaneseLabel, Surface, visible };
+export { actionOf, Control, isEnabled, isVisible, JapaneseLabel, Surface };
