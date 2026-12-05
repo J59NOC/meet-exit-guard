@@ -195,17 +195,13 @@ for (const mutation of ["remove", "disable", "aria-disable", "rename", "hide"]) 
     await endButton(page).evaluate((button, change) => {
       if (change === "remove") {
         button.remove();
-      }
-      if (change === "disable" && button instanceof HTMLButtonElement) {
+      } else if (change === "disable" && button instanceof HTMLButtonElement) {
         button.disabled = true;
-      }
-      if (change === "aria-disable") {
+      } else if (change === "aria-disable") {
         button.setAttribute("aria-disabled", "true");
-      }
-      if (change === "rename") {
+      } else if (change === "rename") {
         button.setAttribute("aria-label", "別の操作");
-      }
-      if (change === "hide" && button instanceof HTMLElement) {
+      } else if (change === "hide" && button instanceof HTMLElement) {
         button.hidden = true;
       }
     }, mutation);

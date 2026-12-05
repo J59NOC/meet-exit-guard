@@ -25,6 +25,7 @@ const actionOf = (button: Element): "end" | "leave" | undefined => {
   if (LeaveLabels.some((pattern) => pattern.test(label))) {
     return "leave";
   }
+  return undefined;
 };
 
 const isVisible = (element: Element): boolean => {

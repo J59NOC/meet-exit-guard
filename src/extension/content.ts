@@ -151,13 +151,13 @@ const findEndButton = (event: Event): HTMLElement | undefined => {
   if (
     path.some((node) => node instanceof Element && node.hasAttribute("data-meet-guard-confirm"))
   ) {
-    return;
+    return undefined;
   }
   const button = path.find(
     (node): node is HTMLElement => node instanceof HTMLElement && node.matches(Control),
   );
   if (!button || actionOf(button) !== "end" || !button.closest(Surface)) {
-    return;
+    return undefined;
   }
   return button;
 };
