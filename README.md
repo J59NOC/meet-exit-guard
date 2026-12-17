@@ -3,7 +3,8 @@
 Google Meet の退出確認画面で、全員の会議を終了する操作の押し間違いを防ぐ Chrome / Edge 拡張機能です。TypeScript で実装しています。
 
 - 「全員を退出させる」を左、「自分だけ退出」を右へ入れ替えます。狭い画面では全員終了が上、自分だけ退出が下になります。
-- Google の最新ブランドガイドラインおよび Material Design 3（M3）規格に準拠：ピル型ボタン（角丸 100px）、M3 ダイアログ仕様（角丸 28px、パディング 24px）、Google Sans / Material 3 カラーパレット（Primary Blue: `rgb(11 87 208)`、Destructive Error Red: `rgb(179 38 30)`）を採用しています。
+- Google の最新ブランドガイドラインおよび Material Design 3（M3）規格に準拠：ピル型ボタン（角丸 100px）、M3 ダイアログ仕様（角丸 28px、パディング 24px）、Google Sans / Material 3 カラーパレット（Primary Blue: `rgb(11 87 208)`、Destructive Error Red: `rgb(179 38 30)`、ダークでは `rgb(168 199 250)` と `rgb(242 184 181)`）を採用しています。
+- ボタンが載っているダイアログの背景色を見て、ライト／ダークの配色を切り替えます。Meet の Appearance 設定は OS やブラウザーの設定と異なる場合があるため、`prefers-color-scheme` では判定しません。追加確認ダイアログも同じ配色になります。
 - 自分だけ退出を青い塗りつぶし（プライマリ）、全員終了を赤い枠（エラー）で強調し、ボタン間の余白を広げます。
 - ボタンを押している間は角丸が8pxに変形し、離すとピル型に戻ります。[Material 3のWeb向け換算表](https://m3.material.io/styles/motion/overview/specs)のStandard default spatial（500ms、`cubic-bezier(0.27, 1.06, 0.18, 1)`）を形状の変化に採用しています（動きを減らす設定では即時切り替え）。
 - 全員終了には、確認チェック付きの追加ダイアログを表示します。初期フォーカスはキャンセルです。
@@ -39,7 +40,7 @@ ZIP から導入する場合は、展開して `manifest.json` があるフォ�
 
 ## デモと配布
 
-ビルド後、`dist/demo/index.html` をブラウザーで開くと、実際の会議に接続せずに配置変更・追加確認・終了不可状態を試せます。拡張機能と同じ JavaScript / CSS を使用しています。
+ビルド後、`dist/demo/index.html` をブラウザーで開くと、実際の会議に接続せずに配置変更・追加確認・終了不可状態・ダークモードの配色を試せます。拡張機能と同じ JavaScript / CSS を使用しています。
 
 ```powershell
 pnpm run package
@@ -54,12 +55,15 @@ src/
   extension/             # 拡張機能の TypeScript・CSS・manifest
     content.ts           # ボタンの配置・イベントの保護・状態管理
     labels.ts            # ボタン認識・表示状態の判定
+    theme.ts             # 背景色によるライト／ダークの判定
     confirmation.ts      # 追加確認画面の生成・フォーカス操作
     confirmation-copy.ts # 追加確認画面の日英の文言
   demo/                  # ローカルデモの TypeScript・HTML
 scripts/                 # TypeScript のビルド・ZIP作成スクリプト
 tests/
-  guard.spec.ts          # ブラウザーテスト
+  guard.spec.ts          # 操作・配置のブラウザーテスト
+  theme.spec.ts          # 配色のブラウザーテスト
+  helpers.ts             # テストの共通処理
   fixtures/              # 提供された Google Meet の HTML
 docs/references/         # 提供された画面キャプチャ
 dist/                    # 生成物（Git管理対象外）
