@@ -2,10 +2,12 @@ const result: HTMLOutputElement | null = document.querySelector("#result");
 const end: HTMLButtonElement | null = document.querySelector('[data-demo="end"]');
 const leave: HTMLButtonElement | null = document.querySelector('[data-demo="leave"]');
 const recording: HTMLInputElement | null = document.querySelector("#recording");
+const dark: HTMLInputElement | null = document.querySelector("#dark");
+const stage: HTMLElement | null = document.querySelector(".stage");
 const title: HTMLElement | null = document.querySelector("#demo-title");
 const text: HTMLElement | null = document.querySelector("#demo-text");
 const reset: HTMLButtonElement | null = document.querySelector("#reset");
-if (!(result && end && leave && recording && title && text && reset)) {
+if (!(result && end && leave && recording && dark && stage && title && text && reset)) {
   throw new Error("Required demo controls are missing.");
 }
 
@@ -25,6 +27,9 @@ recording.addEventListener("change", () => {
     title.textContent = "この通話を終了しますか？";
     text.textContent = "自分だけ退出するか、通話を終了して全員を退出させるかを選択してください。";
   }
+});
+dark.addEventListener("change", () => {
+  stage.classList.toggle("dark", dark.checked);
 });
 
 reset.addEventListener("click", () => {

@@ -7,7 +7,19 @@
   gap: 16px 24px !important;
   padding-block-start: 16px !important;
 }
+/* Light and dark values follow the surface behind the buttons, not the OS setting (theme.ts). */
 [data-meet-guard-action] {
+  --meet-guard-primary: rgb(11 87 208);
+  --meet-guard-primary-hover: rgb(8 66 160);
+  --meet-guard-primary-active: rgb(6 46 111);
+  --meet-guard-on-primary: rgb(255 255 255);
+  --meet-guard-error: rgb(179 38 30);
+  --meet-guard-end-surface: rgb(255 255 255);
+  --meet-guard-end-surface-hover: rgb(253 242 242);
+  --meet-guard-end-surface-active: rgb(249 222 220);
+  --meet-guard-disabled-surface: rgb(31 31 31 / 0.04);
+  --meet-guard-disabled-text: rgb(31 31 31 / 0.38);
+  --meet-guard-disabled-border: rgb(31 31 31 / 0.12);
   box-sizing: border-box !important;
   min-block-size: 40px !important;
   padding-block: 10px !important;
@@ -30,57 +42,70 @@
     border-radius 500ms cubic-bezier(0.27, 1.06, 0.18, 1),
     color 150ms cubic-bezier(0.2, 0, 0, 1) !important;
 }
+[data-meet-guard-action][data-meet-guard-theme="dark"] {
+  --meet-guard-primary: rgb(168 199 250);
+  --meet-guard-primary-hover: rgb(211 227 253);
+  --meet-guard-primary-active: rgb(236 243 254);
+  --meet-guard-on-primary: rgb(6 46 111);
+  --meet-guard-error: rgb(242 184 181);
+  --meet-guard-end-surface: transparent;
+  --meet-guard-end-surface-hover: rgb(242 184 181 / 0.08);
+  --meet-guard-end-surface-active: rgb(242 184 181 / 0.12);
+  --meet-guard-disabled-surface: rgb(227 227 227 / 0.04);
+  --meet-guard-disabled-text: rgb(227 227 227 / 0.38);
+  --meet-guard-disabled-border: rgb(227 227 227 / 0.12);
+}
 [data-meet-guard-action]:focus-visible {
-  outline: 2px solid rgb(11 87 208) !important;
+  outline: 2px solid var(--meet-guard-primary) !important;
   outline-offset: 2px !important;
 }
 [data-meet-guard-action]:active:not(:disabled):not([aria-disabled="true"]) {
   border-radius: 8px !important;
 }
 [data-meet-guard-action="leave"] {
-  background: rgb(11 87 208) !important;
-  color: rgb(255 255 255) !important;
-  border: 1px solid rgb(11 87 208) !important;
+  background: var(--meet-guard-primary) !important;
+  color: var(--meet-guard-on-primary) !important;
+  border: 1px solid var(--meet-guard-primary) !important;
   margin-inline-start: auto !important;
 }
 [data-meet-guard-action="leave"]:hover {
-  background: rgb(8 66 160) !important;
-  border-color: rgb(8 66 160) !important;
+  background: var(--meet-guard-primary-hover) !important;
+  border-color: var(--meet-guard-primary-hover) !important;
   box-shadow:
     0 1px 2px 0 rgb(0 0 0 / 0.3),
     0 1px 3px 1px rgb(0 0 0 / 0.15) !important;
 }
 [data-meet-guard-action="leave"]:active {
-  background: rgb(6 46 111) !important;
-  border-color: rgb(6 46 111) !important;
+  background: var(--meet-guard-primary-active) !important;
+  border-color: var(--meet-guard-primary-active) !important;
 }
 [data-meet-guard-action="leave"] span {
   color: inherit !important;
 }
 [data-meet-guard-action="end"] {
-  background: rgb(255 255 255) !important;
-  color: rgb(179 38 30) !important;
-  border: 1.5px solid rgb(179 38 30) !important;
+  background: var(--meet-guard-end-surface) !important;
+  color: var(--meet-guard-error) !important;
+  border: 1.5px solid var(--meet-guard-error) !important;
 }
 [data-meet-guard-action="end"]:focus-visible {
-  outline: 2px solid rgb(179 38 30) !important;
+  outline: 2px solid var(--meet-guard-error) !important;
   outline-offset: 2px !important;
 }
 [data-meet-guard-action="end"]:disabled,
 [data-meet-guard-action="end"][aria-disabled="true"] {
-  background: rgb(31 31 31 / 0.04) !important;
-  color: rgb(31 31 31 / 0.38) !important;
-  border-color: rgb(31 31 31 / 0.12) !important;
+  background: var(--meet-guard-disabled-surface) !important;
+  color: var(--meet-guard-disabled-text) !important;
+  border-color: var(--meet-guard-disabled-border) !important;
   opacity: 0.6 !important;
   cursor: not-allowed !important;
   box-shadow: none !important;
 }
 [data-meet-guard-action="end"]:hover:not(:disabled):not([aria-disabled="true"]) {
-  background: rgb(253 242 242) !important;
-  border-color: rgb(179 38 30) !important;
+  background: var(--meet-guard-end-surface-hover) !important;
+  border-color: var(--meet-guard-error) !important;
 }
 [data-meet-guard-action="end"]:active:not(:disabled):not([aria-disabled="true"]) {
-  background: rgb(249 222 220) !important;
+  background: var(--meet-guard-end-surface-active) !important;
 }
 [data-meet-guard-action="end"] span {
   color: inherit !important;

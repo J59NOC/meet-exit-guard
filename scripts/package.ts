@@ -23,13 +23,13 @@ if (
 ) {
   throw new Error("Invalid extension version.");
 }
-const archive: Uint8Array = await new Promise((resolveArchive, rejectArchive) => {
+const archive: Uint8Array = await new Promise((resolve, reject) => {
   zip(files, { level: 9 }, (error, data) => {
     if (error) {
-      rejectArchive(error);
+      reject(error);
       return;
     }
-    resolveArchive(data);
+    resolve(data);
   });
 });
 const filename = `meet-exit-guard-${manifest.version}.zip`;

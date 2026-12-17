@@ -1,6 +1,7 @@
 import { type ConfirmationControls, createConfirmation, cycleFocus } from "./confirmation.js";
 import { confirmationCopy } from "./confirmation-copy.js";
 import { actionOf, Control, isEnabled, isVisible, Surface } from "./labels.js";
+import { themeOf } from "./theme.js";
 
 interface PendingConfirmation {
   button: HTMLElement;
@@ -15,6 +16,10 @@ let isScanScheduled = false;
 const markAction = (button: HTMLElement, action: "end" | "leave"): void => {
   if (button.dataset.meetGuardAction !== action) {
     button.dataset.meetGuardAction = action;
+  }
+  const theme = themeOf(button);
+  if (button.dataset.meetGuardTheme !== theme) {
+    button.dataset.meetGuardTheme = theme;
   }
 };
 
@@ -126,7 +131,7 @@ const confirmEnd = (button: HTMLElement): void => {
   if (pending || !isVisible(button) || !isEnabled(button)) {
     return;
   }
-  const controls = createConfirmation(confirmationCopy(button));
+  const controls = createConfirmation(confirmationCopy(button), themeOf(button));
   const { host, dialog, cancel } = controls;
   const close = (shouldRestoreFocus = true): void => {
     if (pending?.host !== host) {
@@ -219,4 +224,6 @@ observer.observe(document, {
     "inert",
   ],
 });
+// "Browser default" in Meet can restyle the dialog through a media query, without a DOM change.
+globalThis.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", scheduleScan);
 scheduleScan();
