@@ -51,6 +51,10 @@
     "linter": { "enabled": true },
     "assist": { "enabled": true }
   },
+  "markdown": {
+    // 表の列幅を空白で揃える整形だけを止める設定がないため、表を含む GFM 拡張の解釈を無効にする。
+    "parser": { "gfm": false }
+  },
   "overrides": [
     {
       "includes": ["scripts/**/*.ts", "tests/**/*.ts", "playwright.config.ts"],

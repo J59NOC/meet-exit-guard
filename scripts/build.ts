@@ -6,6 +6,7 @@ import { dirname, join, relative, resolve } from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
+import tsconfig from "../tsconfig.json" with { type: "json" };
 
 const projectRoot: string = await realpath(fileURLToPath(new URL("../", import.meta.url)));
 const outputRoot = resolve(projectRoot, "dist");
@@ -48,7 +49,8 @@ await build({
   // 実行時の import とグローバル変数の公開を避ける。
   format: "iife",
   platform: "browser",
-  target: "es2025",
+  // esbuild は tsconfig の target を出力に反映しないため、明示的に渡す。
+  target: tsconfig.compilerOptions.target,
 });
 
 const assets = [

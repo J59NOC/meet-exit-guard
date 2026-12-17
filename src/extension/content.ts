@@ -14,12 +14,12 @@ let replayTarget: HTMLElement | undefined;
 let isScanScheduled = false;
 
 const markAction = (button: HTMLElement, action: "end" | "leave"): void => {
-  if (button.dataset.meetGuardAction !== action) {
-    button.dataset.meetGuardAction = action;
+  if (button.getAttribute("data-meet-guard-action") !== action) {
+    button.setAttribute("data-meet-guard-action", action);
   }
   const theme = themeOf(button);
-  if (button.dataset.meetGuardTheme !== theme) {
-    button.dataset.meetGuardTheme = theme;
+  if (button.getAttribute("data-meet-guard-theme") !== theme) {
+    button.setAttribute("data-meet-guard-theme", theme);
   }
 };
 

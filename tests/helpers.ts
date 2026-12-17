@@ -41,7 +41,7 @@ const setup = async (page: Page, html = fixture()): Promise<void> => {
         if (!(event.target instanceof Element)) {
           return;
         }
-        const action = event.target.closest("button")?.dataset.meetGuardAction;
+        const action = event.target.closest("button")?.getAttribute("data-meet-guard-action");
         if (action === "end" || action === "leave") {
           globalThis.window.calls[action] += 1;
         }
