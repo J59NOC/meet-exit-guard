@@ -2,6 +2,11 @@
 
 Google Meet の退出確認画面で、全員の会議を終了する操作の押し間違いを防ぐ Chrome / Edge 拡張機能です。TypeScript で実装しています。
 
+| ライト | ダーク |
+| --- | --- |
+| ![ライト配色の退出確認画面。左に赤い枠の「通話を終了して全員を退出させる」、右に青い「終了せずに自分だけ退出」](image/light.png) | ![ダーク配色の退出確認画面。ボタンの配置はライトと同じ](image/dark.png) |
+| ![ライト配色の録画中の画面。「通話を終了して全員を退出させる」は無効](image/light-rec.png) | ![ダーク配色の録画中の画面。「通話を終了して全員を退出させる」は無効](image/dark-rec.png) |
+
 - 「全員を退出させる」を左、「自分だけ退出」を右へ入れ替えます。狭い画面では全員終了が上、自分だけ退出が下になります。
 - Google の最新ブランドガイドラインおよび Material Design 3（M3）規格に準拠：ピル型ボタン（角丸 100px）、M3 ダイアログ仕様（角丸 28px、パディング 24px）、Google Sans / Material 3 カラーパレット（Primary Blue: `rgb(11 87 208)`、Destructive Error Red: `rgb(179 38 30)`、ダークでは `rgb(168 199 250)` と `rgb(242 184 181)`）を採用しています。
 - ボタンが載っているダイアログの背景色を見て、ライト／ダークの配色を切り替えます。Meet の Appearance 設定は OS やブラウザーの設定と異なる場合があるため、`prefers-color-scheme` では判定しません。追加確認ダイアログも同じ配色になります。
@@ -66,6 +71,7 @@ tests/
   helpers.ts             # テストの共通処理
   fixtures/              # 提供された Google Meet の HTML
 docs/references/         # 提供された画面キャプチャ
+image/                   # README に載せる画面キャプチャ
 dist/                    # 生成物（Git管理対象外）
   extension/             # Chrome / Edge に読み込むフォルダー
   demo/                  # ビルド済みデモ
